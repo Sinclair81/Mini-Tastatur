@@ -5315,7 +5315,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Diode_SMD:D_SOD-523"
+		(property "Footprint" "Diode_SMD:D_MiniMELF"
 			(at 146.05 131.445 0)
 			(effects
 				(font

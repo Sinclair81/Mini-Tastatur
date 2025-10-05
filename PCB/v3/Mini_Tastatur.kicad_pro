@@ -60,40 +60,16 @@
       ],
       "drc_exclusions": [
         [
-          "lib_footprint_mismatch|87252500|98390000|7949904a-3d22-4bbc-868e-e64f3d693a0d|00000000-0000-0000-0000-000000000000",
-          "on purpose"
+          "lib_footprint_mismatch|118760000|91390000|936c4042-751b-41bc-899e-78a0f075ec42|00000000-0000-0000-0000-000000000000",
+          ""
         ],
         [
-          "lib_footprint_mismatch|90500000|93000000|82695237-24c2-465e-b3f4-e1fc849bd857|00000000-0000-0000-0000-000000000000",
-          "on purpose"
+          "lib_footprint_mismatch|89130500|93000000|82695237-24c2-465e-b3f4-e1fc849bd857|00000000-0000-0000-0000-000000000000",
+          ""
         ],
         [
-          "starved_thermal|116840000|108080000|a62da0d1-61d7-420e-a78f-9600dd433c78|a4ce4e36-61ff-4448-8656-771bed51b1e4|B.Cu",
-          "ok"
-        ],
-        [
-          "starved_thermal|126480000|98300000|91375e7b-4b37-417f-a9ba-059d74b7a543|7e95f8e0-10cc-4867-af75-0ea5ce0d221c|F.Cu",
-          "ok"
-        ],
-        [
-          "starved_thermal|126480000|98300000|a62da0d1-61d7-420e-a78f-9600dd433c78|7e95f8e0-10cc-4867-af75-0ea5ce0d221c|B.Cu",
-          "ok"
-        ],
-        [
-          "starved_thermal|78740000|108080000|a62da0d1-61d7-420e-a78f-9600dd433c78|378fe0c4-8af6-4adc-873b-2e3c98c31c2c|B.Cu",
-          "ok"
-        ],
-        [
-          "starved_thermal|78740000|88700000|a62da0d1-61d7-420e-a78f-9600dd433c78|4a1b4444-04bc-45aa-a920-df28d52bfbb3|B.Cu",
-          "ok"
-        ],
-        [
-          "starved_thermal|91440000|108080000|a62da0d1-61d7-420e-a78f-9600dd433c78|20302662-a5d2-45f4-91ab-f7341c0aac6c|B.Cu",
-          "ok"
-        ],
-        [
-          "starved_thermal|91440000|88700000|a62da0d1-61d7-420e-a78f-9600dd433c78|fe68bd75-62c5-417f-b4ef-43bd2e59204a|B.Cu",
-          "ok"
+          "silk_edge_clearance|85370000|80000000|a2222fab-7bbb-40cd-bc17-876e49077aa6|ffbb4054-ab01-4cb5-857d-ea0fc88864da",
+          ""
         ]
       ],
       "meta": {
@@ -225,6 +201,8 @@
       ],
       "track_widths": [
         0.0,
+        0.4,
+        0.6,
         0.8
       ],
       "tuning_pattern_settings": {
@@ -277,7 +255,12 @@
     "equivalence_files": []
   },
   "erc": {
-    "erc_exclusions": [],
+    "erc_exclusions": [
+      [
+        "power_pin_not_driven|2286000|1003300|d8668d0e-b6e4-4642-bd42-27204aa0b994|00000000-0000-0000-0000-000000000000|/88fdcc2f-bf96-4598-97c5-d4b094a851d5|/88fdcc2f-bf96-4598-97c5-d4b094a851d5|",
+        ""
+      ]
+    ],
     "meta": {
       "version": 0
     },
@@ -538,7 +521,7 @@
       "gencad": "",
       "idf": "",
       "netlist": "",
-      "plot": "/Volumes/Data/Seafile/Sinclair/Dokumente/Elektronik/RaspberryPico mini Tastatur/Gerber/",
+      "plot": "pcb/gerber/",
       "pos_files": "",
       "specctra_dsn": "",
       "step": "Mini_Tastatur.step",

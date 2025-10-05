@@ -33,6 +33,38 @@ class Parser:
             data = json.load(file)
 
         return data["username"], data["short"], data["buttons"], data["menu"], data["encoder"], data["btn_inactive"], data["btn_active"]
+    
+    def parse_user_json_default(path):
+        # JSON-Datei öffnen und laden
+        with open(path, 'r', encoding='utf-8') as file:
+            data = json.load(file)
+
+        # Standardwerte definieren
+        default_username = None
+        default_short = None
+        default_buttons = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+        default_menu = ["Mini Tastatur", "<", ">", "Button", " (short)", " (long)"]
+        default_encoder = ["[Volume]", ">>>> Louder >>>>", "<<<< Quieter <<<<"]
+        default_btn_inactive = ["[", "]", "[*", "]"]
+        default_btn_active = ["[ ", " ]", "[ * ", " ]"]
+
+        return (
+            data.get("username", default_username),
+            data.get("short", default_short),
+            data.get("buttons", default_buttons),
+            data.get("menu", default_menu),
+            data.get("encoder", default_encoder),
+            data.get("btn_inactive", default_btn_inactive),
+            data.get("btn_active", default_btn_active)
+        )
+    
+    def parse_user_json_buttons(path):
+        # JSON-Datei öffnen und laden
+        with open(path, 'r', encoding='utf-8') as file:
+            data = json.load(file)
+
+        return data["button_names"], data["button_hotkeys"]
+
 
     def parse_user_lines(path, max_lines=None):
         lastname, name_abbreviation = "", ""
