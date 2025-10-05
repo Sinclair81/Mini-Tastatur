@@ -1,0 +1,26 @@
+
+{
+    "buttons": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    "menu": ["Mini Tastatur", "<-", "->", "Taste", " (kurz)", " (lang)"],
+    "encoder": ["[Lautstärke]", ">>>> Lauter >>>>", "<<<< Leiser <<<<"],
+    "btn_inactive": ["[", "]", "[*", "]"],
+    "btn_active": ["[ ", " ]", "[ * ", " ]"],
+    "color_default": [255, 255, 255],
+    "color_active": [255, 0, 0],
+    "color_brightness": 0.3,
+    "button_names": [
+        "Kopieren",
+        "Einfügen",
+        "Aktion 3",
+        "Aktion 4",
+        "Aktion 5"
+    ],
+    "button_hotkeys": [
+        "$c",
+        "$v",
+        "^#+A",
+        "^#+B",
+        "^#+B"
+    ]
+}
+
