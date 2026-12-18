@@ -18,6 +18,8 @@ import terminalio
 import usb_hid
 from adafruit_hid.consumer_control import ConsumerControl
 from adafruit_hid.consumer_control_code import ConsumerControlCode
+from adafruit_hid.keyboard import Keyboard
+from adafruit_hid.keycode import Keycode
 import neopixel
 
 from display_page import Page, PageManager
@@ -43,7 +45,18 @@ for i, btn in enumerate(buttons):
     tasten_bezeichnung_aktiv[i]     = btn_active[0] + btn + btn_active[1]
     tasten_bezeichnung_aktiv[i+9]   = btn_active[2] + btn + btn_active[3]
 
-if lastname and name_abbreviation: # Win PC with AutoHotkey
+def file_exists(path):
+    try:
+        with open(path, "rb"):
+            return True
+    except OSError:
+        return False
+
+USE_FAVORITES_INI = bool(lastname and name_abbreviation) and file_exists("Favorites.ini")
+if lastname and name_abbreviation and not USE_FAVORITES_INI:
+    print("Favorites.ini nicht gefunden -> nutze button_names/button_hotkeys aus User.json")
+
+if USE_FAVORITES_INI: # Win PC with AutoHotkey
     base_hotkey_long, base_hotkey_short, name, hotkey, num = Parser.parse_favorits_lines("Favorites.ini", lastname, name_abbreviation)
     print(base_hotkey_long)
     print(base_hotkey_short)
@@ -64,15 +77,14 @@ if lastname and name_abbreviation: # Win PC with AutoHotkey
         tasten_bezeichnung_hotkey_s[i] = base_hotkey_short + hk
     
 else: # Mac or Win PC without AutoHotkey
+    # button_names/button_hotkeys: Index 0..8 = kurz (Taste 1..9), 9..17 = lang (Taste 1..9)
     button_names, button_hotkeys = Parser.parse_user_json_buttons("User.json")
-    for i, name in enumerate(button_names):
+    for i, nm in enumerate(button_names):
         if i not in tasten_bezeichnung_aktiv:
             break
-        tasten_bezeichnung_aktiv[i] = name
-        if i < 9:
-            tasten_bezeichnung_hotkey_s[i] = button_hotkeys[i]
-        else:
-            tasten_bezeichnung_hotkey_l[i-9] = button_hotkeys[i]
+        tasten_bezeichnung_aktiv[i] = nm
+        tasten_bezeichnung_hotkey_s[i] = button_hotkeys[i]  # wird gesendet
+        tasten_bezeichnung_hotkey_l[i] = button_hotkeys[i]  # wird im Menü angezeigt
 
 
 # --- Neopixels ---
@@ -105,6 +117,78 @@ set_all_leds_default()
 # Autohotkey modifier keys:
 # ^ {Ctrl} ; + {Shift} ; ! {Alt} ; # {Win}
 cc = ConsumerControl(usb_hid.devices)
+kbd = Keyboard(usb_hid.devices)
+
+MOD_MAP = {
+    '^': Keycode.LEFT_CONTROL,
+    '+': Keycode.LEFT_SHIFT,
+    '!': Keycode.LEFT_ALT,
+    '#': Keycode.LEFT_GUI,   # Windows-Taste
+    '$': Keycode.COMMAND,    # Mac Command-Taste
+}
+DIGIT_MAP = {
+    '0': Keycode.ZERO, '1': Keycode.ONE, '2': Keycode.TWO, '3': Keycode.THREE, '4': Keycode.FOUR,
+    '5': Keycode.FIVE, '6': Keycode.SIX, '7': Keycode.SEVEN, '8': Keycode.EIGHT, '9': Keycode.NINE,
+}
+NAME_MAP = {
+    "ESC": Keycode.ESCAPE, "ESCAPE": Keycode.ESCAPE, "TAB": Keycode.TAB,
+    "ENTER": Keycode.ENTER, "RETURN": Keycode.ENTER,
+    "SPACE": Keycode.SPACEBAR, "SPACEBAR": Keycode.SPACEBAR,
+    "BACKSPACE": Keycode.BACKSPACE, "DELETE": Keycode.DELETE,
+    "HOME": Keycode.HOME, "END": Keycode.END,
+    "PAGEUP": Keycode.PAGE_UP, "PAGEDOWN": Keycode.PAGE_DOWN,
+    "UP": Keycode.UP_ARROW, "DOWN": Keycode.DOWN_ARROW,
+    "LEFT": Keycode.LEFT_ARROW, "RIGHT": Keycode.RIGHT_ARROW,
+    "F1": Keycode.F1, "F2": Keycode.F2, "F3": Keycode.F3, "F4": Keycode.F4,
+    "F5": Keycode.F5, "F6": Keycode.F6, "F7": Keycode.F7, "F8": Keycode.F8,
+    "F9": Keycode.F9, "F10": Keycode.F10, "F11": Keycode.F11, "F12": Keycode.F12,
+}
+
+def parse_combo(combo):
+    """'^#+A' -> (CTRL, GUI, SHIFT, A). Sondertasten in [ ], z. B. '#+[ESC]'."""
+    codes = []
+    i = 0
+    while i < len(combo):
+        ch = combo[i]
+        if ch in MOD_MAP:
+            codes.append(MOD_MAP[ch])
+            i += 1
+        elif ch == '[':
+            j = combo.find(']', i + 1)
+            if j == -1:
+                raise ValueError("Fehlende ] in " + combo)
+            key_name = combo[i+1:j].strip().upper()
+            if key_name not in NAME_MAP:
+                raise ValueError("Unbekannte Sondertaste [" + key_name + "]")
+            codes.append(NAME_MAP[key_name])
+            i = j + 1
+        elif 'A' <= ch.upper() <= 'Z':
+            codes.append(getattr(Keycode, ch.upper()))
+            i += 1
+        elif ch in DIGIT_MAP:
+            codes.append(DIGIT_MAP[ch])
+            i += 1
+        elif ch in (' ', '\t'):
+            i += 1
+        else:
+            raise ValueError("Nicht unterstuetztes Zeichen: " + ch)
+    result = []
+    for c in codes:
+        if c not in result:
+            result.append(c)
+    return result
+
+def send_hotkey(idx):
+    """Sendet den Hotkey für Index 0..17 (0..8 kurz, 9..17 lang)."""
+    combo = tasten_bezeichnung_hotkey_s.get(idx, "")
+    if not combo:
+        return
+    try:
+        codes = parse_combo(combo)
+        if codes:
+            kbd.send(*codes)
+    except Exception as e:
+        print("Fehler bei Hotkey", idx, combo, "->", e)
 
 # --- Display initialisieren ---
 displayio.release_displays()
@@ -398,6 +482,7 @@ while True:
                 if idx is not None:
                     key = index_to_key[idx]
                     page_a.set_text(key, tasten_bezeichnung_aktiv[idx+9])
+                    send_hotkey(idx+9)
                     show_page(0)
                     flash_page_a(keys=[key], seconds=5.0, set_texts=False)
                     touch_activity()
@@ -443,6 +528,7 @@ while True:
                     if idx is not None:
                         key = index_to_key[idx]
                         page_a.set_text(key, tasten_bezeichnung_aktiv[idx])
+                        send_hotkey(idx)
                         show_page(0)
                         flash_page_a(keys=[key], seconds=5.0, set_texts=False)
                         touch_activity()

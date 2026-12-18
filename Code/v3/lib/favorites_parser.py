@@ -63,14 +63,23 @@ class Parser:
         with open(path, 'r', encoding='utf-8') as file:
             data = json.load(file)
 
-        return data["button_names"], data["button_hotkeys"]
+        names = data.get("button_names", [])
+        hotkeys = data.get("button_hotkeys", [])
+        # Gleich lang machen, damit fehlende Einträge nicht zum Absturz führen
+        while len(hotkeys) < len(names):
+            hotkeys.append("")
+        return names, hotkeys[:len(names)]
     
     def parse_user_json_leds(path):
         # JSON-Datei öffnen und laden
         with open(path, 'r', encoding='utf-8') as file:
             data = json.load(file)
 
-        return data["color_default"], data["color_active"], data["color_brightness"]
+        return (
+            data.get("color_default", [255, 255, 255]),
+            data.get("color_active", [255, 0, 0]),
+            data.get("color_brightness", 0.3)
+        )
 
 
     def parse_user_lines(path, max_lines=None):
