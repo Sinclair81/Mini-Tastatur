@@ -49,7 +49,13 @@ for i, btn in enumerate(buttons):
     tasten_bezeichnung_aktiv[i+9]   = btn_active[2] + btn + btn_active[3]
 
 if lastname and name_abbreviation: # Win PC with AutoHotkey
-    base_hotkey_long, base_hotkey_short, name, hotkey, num = Parser.parse_favorits_lines("Favorites.ini", lastname, name_abbreviation)
+    try:
+        base_hotkey_long, base_hotkey_short, name, hotkey, num = Parser.parse_favorits_lines("Favorites.ini", lastname, name_abbreviation)
+    except (OSError, ValueError) as e:
+        print("Fehler beim Laden von Favorites.ini:", e)
+        base_hotkey_long, base_hotkey_short, name, hotkey, num = "", "", [], [], []
+        if not Parser.user_json_error:
+            Parser.user_json_error = "Favorites.ini Fehler!"
     print(base_hotkey_long)
     print(base_hotkey_short)
     print(name)
@@ -74,10 +80,10 @@ else: # Mac or Win PC without AutoHotkey
         if i not in tasten_bezeichnung_aktiv:
             break
         tasten_bezeichnung_aktiv[i] = name
-        if i < 9:
+        if i < len(button_hotkeys):
+            # Index i gilt für kurz (0..8) und lang (9..17) gleichermaßen
+            tasten_bezeichnung_hotkey_l[i] = button_hotkeys[i]
             tasten_bezeichnung_hotkey_s[i] = button_hotkeys[i]
-        else:
-            tasten_bezeichnung_hotkey_l[i-9] = button_hotkeys[i]
 
 
 # --- Neopixels ---
@@ -89,7 +95,7 @@ neopixel_index_map = {
 }
 NUM_PIXELS = 9
 PIXEL_PIN = board.GP19
-pixels = neopixel.NeoPixel(PIXEL_PIN, NUM_PIXELS, brightness=0.3, auto_write=False) # auto_write=True -> no need for pixels.show()
+pixels = neopixel.NeoPixel(PIXEL_PIN, NUM_PIXELS, brightness=color_brightness, auto_write=False) # auto_write=True -> no need for pixels.show()
 def set_all_leds_off():
     for i in range(NUM_PIXELS):
         pixels[i] = (0,0,0)
@@ -346,6 +352,9 @@ def touch_activity():
 # === CHANGED: Start-Setup: Page A anzeigen + 5s "alle Texte" ===
 show_page(0)
 page_a_reset_texts()
+if Parser.user_json_error:
+    # Konfigurationsfehler auf dem OLED anzeigen (Standardwerte sind aktiv)
+    page_a.set_text("z2", Parser.user_json_error)
 flash_page_a('all', seconds=20.0)
 touch_activity()
 

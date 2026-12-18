@@ -27,17 +27,33 @@ def decode_win1252_best_effort(b: bytes) -> str:
     return "".join(_CP1252_MAP.get(x, chr(x)) for x in b)
 
 class Parser:
+    # Letzter Fehler beim Laden von User.json (None = alles ok)
+    user_json_error = None
+
+    def _load_user_json(path):
+        """Lädt User.json. Bei Fehler wird {} geliefert und user_json_error gesetzt,
+        damit die Tastatur mit Standardwerten weiterläuft."""
+        try:
+            with open(path, 'r', encoding='utf-8') as file:
+                data = json.load(file)
+            if not isinstance(data, dict):
+                raise ValueError("kein JSON-Objekt")
+            return data
+        except OSError as e:
+            Parser.user_json_error = path + " fehlt!"
+            print("Fehler beim Laden von", path, ":", e)
+        except ValueError as e:
+            Parser.user_json_error = path + " fehlerhaft!"
+            print("Fehler beim Laden von", path, ":", e)
+        return {}
+
     def parse_user_json(path):
-        # JSON-Datei öffnen und laden
-        with open(path, 'r', encoding='utf-8') as file:
-            data = json.load(file)
+        data = Parser._load_user_json(path)
 
         return data["username"], data["short"], data["buttons"], data["menu"], data["encoder"], data["btn_inactive"], data["btn_active"]
     
     def parse_user_json_default(path):
-        # JSON-Datei öffnen und laden
-        with open(path, 'r', encoding='utf-8') as file:
-            data = json.load(file)
+        data = Parser._load_user_json(path)
 
         # Standardwerte definieren
         default_username = None
@@ -59,18 +75,18 @@ class Parser:
         )
     
     def parse_user_json_buttons(path):
-        # JSON-Datei öffnen und laden
-        with open(path, 'r', encoding='utf-8') as file:
-            data = json.load(file)
+        data = Parser._load_user_json(path)
 
-        return data["button_names"], data["button_hotkeys"]
+        return data.get("button_names", []), data.get("button_hotkeys", [])
     
     def parse_user_json_leds(path):
-        # JSON-Datei öffnen und laden
-        with open(path, 'r', encoding='utf-8') as file:
-            data = json.load(file)
+        data = Parser._load_user_json(path)
 
-        return data["color_default"], data["color_active"], data["color_brightness"]
+        return (
+            data.get("color_default", [255, 255, 255]),
+            data.get("color_active", [255, 0, 0]),
+            data.get("color_brightness", 0.3)
+        )
 
 
     def parse_user_lines(path, max_lines=None):
@@ -148,8 +164,17 @@ class Parser:
 
                         hotkey_index += 1
 
-        # Sortieren: an num (numerisch) ausrichten
-        triple_sorted = sorted(zip(num, name, hotkey), key=lambda t: int(t[0]))  # t[0] ist der num-String
+        # Keine passende Zeile gefunden -> leere Listen statt Absturz
+        if not name:
+            return base_hotkey_long, base_hotkey_short, [], [], []
+
+        # Sortieren: an num (numerisch) ausrichten, nicht-numerische Werte ans Ende
+        def _sort_key(t):
+            try:
+                return (0, int(t[0]))  # t[0] ist der num-String
+            except ValueError:
+                return (1, 0)
+        triple_sorted = sorted(zip(num, name, hotkey), key=_sort_key)
         num_sorted, name_sorted, hotkey_sorted = map(list, zip(*triple_sorted))
 
         return base_hotkey_long, base_hotkey_short, name_sorted, hotkey_sorted, num_sorted
